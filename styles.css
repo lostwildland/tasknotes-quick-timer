@@ -284,15 +284,26 @@
 	animation: tasknotes-quick-timer-spin 850ms linear infinite;
 }
 
-/* Sentence-mode inline widgets use inline baseline flow rather than flex centering. */
-.tasknotes-plugin.tasknotes-inline-widget--sentence .task-card--layout-inline .tasknotes-quick-timer {
-	vertical-align: baseline;
-	margin-inline-end: 0.25em;
-	transform: translateY(0.1em);
+/* Inline icon vertical alignment:
+ * 1. Defensively neutralize TaskNotes 5.1.x's legacy 0.1em downward nudge on inline SVGs
+ *    so the status icon SVG stays centered inside its inline-flex container.
+ * 2. Optically center sentence-mode inline controls against digits, capitals, and CJK
+ *    (CSS vertical-align: middle centers on baseline + 0.5ex, ~0.07em below cap/CJK center). */
+.tasknotes-plugin .task-card--layout-inline.tqt-has-timer .task-card__status-dot--icon svg:not(.tn-glyph) {
+	transform: none;
+	vertical-align: middle;
 }
 
 .tasknotes-plugin .task-card__inline-controls.tqt-has-timer {
 	gap: 0.25em;
+}
+
+.tasknotes-plugin .task-card__inline-controls.tqt-has-timer > .tasknotes-quick-timer {
+	margin-inline-end: 0;
+}
+
+body .tasknotes-plugin.tasknotes-inline-widget--sentence .task-card__inline-controls.tqt-has-timer {
+	transform: translateY(-0.07em);
 }
 
 /* Mobile ergonomics: counter Obsidian's default mobile button padding while

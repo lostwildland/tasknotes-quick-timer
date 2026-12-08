@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## 0.2.2
+
+- Fixed vertical alignment of status and quick timer icons inside sentence-mode inline task cards by removing the `+0.1em` downward offset, defensively resetting TaskNotes' legacy inline SVG offset, and optically centering `.task-card__inline-controls` against adjacent text (#5).
+- Replaced all CSS `:has()` selectors with TypeScript-managed host classes (`.tqt-has-timer` / `.tqt-has-direct-timer`) for zero Community Scanner warnings and better selector performance.
+- Polished accessibility (`data-tooltip-position="top"`, removed duplicate native `title`, expanded mobile touch targets to `44×44px`).
+- Added `CONTRIBUTING.md` and GitHub artifact provenance attestation to releases.
+
 ## 0.2.1
 
 - Fixed timer button dropping to a third row below metadata on TaskNotes 5.1+ note task cards (5-column CSS Grid + `subgrid`) and mobile inline cards (3-column CSS Grid), while keeping backwards compatibility with TaskNotes 5.0 flex layouts (#1).
