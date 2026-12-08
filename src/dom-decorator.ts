@@ -2,6 +2,8 @@ import type { QuickTimerSettings } from "./types";
 import { formatElapsed } from "./utils";
 
 export const BUTTON_CLASS = "tasknotes-quick-timer";
+export const CARD_HAS_TIMER_CLASS = "tqt-has-timer";
+export const CARD_HAS_DIRECT_TIMER_CLASS = "tqt-has-direct-timer";
 export const ACTIVE_CARD_CLASS = "task-card--actively-tracked";
 export const BODY_REPLACE_PRIORITY_CLASS = "tqt-replace-priority-dot";
 export const BODY_HIDE_NATIVE_INDICATOR_CLASS = "tqt-hide-native-active-indicator";
@@ -72,6 +74,7 @@ function createButtonTemplate(doc: Document): HTMLButtonElement {
 	button.type = "button";
 	button.className = BUTTON_CLASS;
 	button.dataset.tnNoDrag = "true";
+	button.dataset.tooltipPosition = "top";
 	button.draggable = false;
 
 	const svg = doc.createElementNS(SVG_NS, "svg");
@@ -213,6 +216,11 @@ export class DomDecorator {
 			BODY_REPLACE_PRIORITY_CLASS,
 			BODY_HIDE_NATIVE_INDICATOR_CLASS,
 		);
+		context.doc
+			.querySelectorAll(`.${CARD_HAS_TIMER_CLASS}, .${CARD_HAS_DIRECT_TIMER_CLASS}`)
+			.forEach((node) => {
+				node.classList.remove(CARD_HAS_TIMER_CLASS, CARD_HAS_DIRECT_TIMER_CLASS);
+			});
 		context.doc.querySelectorAll(`.${BUTTON_CLASS}`).forEach((node) => node.remove());
 		this.pruneDisconnected();
 	}
@@ -541,6 +549,7 @@ export class DomDecorator {
 		}
 
 		binding.button.dataset.taskPath = taskPath;
+		this.syncHostClasses(binding.card, binding.button);
 		const cardHasNativeActive = card.classList.contains(ACTIVE_CARD_CLASS);
 		if (isNewCard) {
 			this.callbacks.onCardDiscovered(taskPath, cardHasNativeActive);
@@ -569,12 +578,10 @@ export class DomDecorator {
 			binding.button.classList.toggle("is-active", active);
 			binding.button.setAttribute("aria-pressed", String(active));
 			binding.button.setAttribute("aria-label", label);
-			binding.button.title = label;
 		} else if (!binding.button.hasAttribute("aria-label")) {
 			const label = active ? "Stop time tracking" : "Start time tracking";
 			binding.button.setAttribute("aria-pressed", String(active));
 			binding.button.setAttribute("aria-label", label);
-			binding.button.title = label;
 		}
 
 		const text =
@@ -582,6 +589,16 @@ export class DomDecorator {
 		this.setElapsedText(binding, text);
 
 		return activeChanged;
+	}
+
+	private syncHostClasses(card: HTMLElement, button: HTMLButtonElement): void {
+		card.classList.add(CARD_HAS_TIMER_CLASS);
+		const parent = button.parentElement;
+		const isDirectMainRowChild = Boolean(parent?.classList.contains("task-card__main-row"));
+		card.classList.toggle(CARD_HAS_DIRECT_TIMER_CLASS, isDirectMainRowChild);
+		if (parent?.classList.contains("task-card__inline-controls")) {
+			parent.classList.add(CARD_HAS_TIMER_CLASS);
+		}
 	}
 
 	private setElapsedText(binding: ButtonBinding, text: string): void {

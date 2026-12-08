@@ -1,38 +1,41 @@
-import tsparser from "@typescript-eslint/parser";
+import { defineConfig, globalIgnores } from "eslint/config";
 import obsidianmd from "eslint-plugin-obsidianmd";
-import globals from "globals";
 
-export default [
-	{
-		ignores: [
-			"main.js",
-			"node_modules/**",
-			"esbuild.config.mjs",
-			"version-bump.mjs",
-			"eslint.config.mjs",
-			"vitest.config.ts",
-		],
-	},
+export default defineConfig([
+	globalIgnores([
+		"node_modules",
+		"main.js",
+		"esbuild.config.mjs",
+		"version-bump.mjs",
+		"vitest.config.ts",
+	]),
 	...obsidianmd.configs.recommended,
 	{
-		files: ["src/**/*.ts", "tests/**/*.ts"],
 		languageOptions: {
-			parser: tsparser,
 			parserOptions: {
-				project: "./tsconfig.json",
-			},
-			globals: {
-				...globals.browser,
+				projectService: {
+					allowDefaultProject: ["eslint.config.*"],
+				},
 			},
 		},
+	},
+	{
+		files: ["manifest.json"],
+		rules: {
+			"obsidianmd/validate-manifest": ["warn", { checkId: true }],
+		},
+	},
+	{
+		files: ["src/**/*.ts"],
 		rules: {
 			"obsidianmd/ui/sentence-case": [
-				"error",
+				"warn",
 				{
+					enforceCamelCaseLower: true,
 					brands: ["TaskNotes", "LiveSync", "Obsidian"],
 					acronyms: ["API", "CSS", "YAML"],
 				},
 			],
 		},
 	},
-];
+]);
