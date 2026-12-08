@@ -1,0 +1,389 @@
+/* TaskNotes Quick Timer — start/stop time tracking from a task card.
+ *
+ * States
+ *   idle    faint ring + play glyph, silent until the card is hovered
+ *   hover   accent ink, tinted pill, glyph lifts
+ *   active  accent ink, stop glyph, live elapsed readout, breathing halo
+ *   busy    indeterminate ring while the toggle round-trips through TaskNotes
+ *
+ * Every selector carries the `.tasknotes-plugin` prefix: Obsidian's core
+ * `button:not(.clickable-icon)` rule is one class plus one type stronger than a
+ * bare class selector, and would otherwise repaint the control with the
+ * theme's default button ink.
+ *
+ * All motion is expressed in em so the control tracks the card's type size. */
+
+.tasknotes-plugin .tasknotes-quick-timer {
+    /* Obsidian's own accent, which every theme keeps in step with the
+       appearance (light/dark variants included). */
+    --tqt-accent: var(--text-accent, var(--interactive-accent, currentColor));
+    --tqt-ease: cubic-bezier(0.2, 0, 0, 1);
+    --tqt-spring: cubic-bezier(0.34, 1.36, 0.64, 1);
+    --tqt-ink: var(--text-faint);
+    --tqt-fill: transparent;
+    /* Overlay strengths. Dark surfaces swallow low-alpha colour, so every one
+       of these is raised in the `.theme-dark` block below. */
+    --tqt-tint: 12%;
+    --tqt-tint-strong: 16%;
+    --tqt-halo: 30%;
+    --tqt-halo-hover: 0.5;
+    --tqt-breathe-min: 0.34;
+    --tqt-breathe-max: 0.6;
+
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    box-sizing: border-box;
+    /* Track the card's type size, not Obsidian's default button size, so the
+       glyph can be sized against the priority dot it sits next to. */
+    font-size: inherit;
+    min-width: 1.12em;
+    height: 1.12em;
+    margin: 0 0.25em 0 0;
+    padding-block: 0;
+    padding-inline: 0;
+    gap: 0;
+    border: 0;
+    border-radius: 999px;
+    color: var(--tqt-ink);
+    background-color: var(--tqt-fill);
+    box-shadow: none;
+    cursor: pointer;
+    vertical-align: baseline;
+    -webkit-tap-highlight-color: transparent;
+    transition:
+        color 180ms var(--tqt-ease),
+        background-color 200ms var(--tqt-ease),
+        padding-inline 320ms var(--tqt-ease),
+        margin-inline-end 320ms var(--tqt-ease),
+        gap 320ms var(--tqt-ease);
+}
+
+/* The accent is tuned for fills and links, not for 12px digits on a light
+   surface: same hue, pulled towards the text colour until it clears AA. */
+.theme-light .tasknotes-plugin .tasknotes-quick-timer {
+    --tqt-accent: color-mix(in srgb, var(--text-accent, var(--interactive-accent)) 55%, var(--text-normal));
+}
+
+/* On dark surfaces the same overlays need roughly double the presence. */
+.theme-dark .tasknotes-plugin .tasknotes-quick-timer {
+    --tqt-tint: 24%;
+    --tqt-tint-strong: 32%;
+    --tqt-halo: 55%;
+    --tqt-halo-hover: 0.75;
+    --tqt-breathe-min: 0.5;
+    --tqt-breathe-max: 0.85;
+}
+
+/* Mobile: Obsidian's core `body.is-mobile button` rule adds 4px/20px of touch
+   padding, which turned the round button into a 56px-wide box with the ring
+   floating inside. Keep the box ours, and match TaskNotes' own inline
+   indicator size so status dot, priority dot and timer share one rhythm. */
+body.is-mobile .tasknotes-plugin .tasknotes-quick-timer {
+    padding: 0;
+    min-width: 1.12em;
+    height: 1.12em;
+}
+
+/* Mobile centres the row with flexbox, so it needs no baseline nudge at all. */
+body.is-mobile .tasknotes-plugin .task-card--layout-inline .tasknotes-quick-timer {
+    transform: none;
+    min-width: var(--tn-mobile-inline-indicator-size, 1.12em);
+    height: var(--tn-mobile-inline-indicator-size, 1.12em);
+}
+
+body.is-mobile .tasknotes-plugin .task-card--layout-inline .task-card__status-dot svg {
+    transform: none;
+}
+
+/* TaskNotes paints its two inline marks as a 20px touch slot with a smaller
+   mark inside (a 10px priority dot, a 20px status ring). The timer ring paints
+   at 12px — the proportion the same row already has on macOS — so pull both
+   TaskNotes marks to that same 12px. The 20px slot, and with it the hit area,
+   is preserved, so nothing in the row moves. */
+body.is-mobile .tasknotes-plugin .task-card--layout-inline .task-card__main-row .task-card__status-dot,
+body.is-mobile .tasknotes-plugin .task-card--layout-inline .task-card__main-row .task-card__priority-dot {
+    --tqt-mobile-mark: calc(var(--tn-mobile-inline-indicator-size, 20px) - 8px);
+
+    position: relative;
+    flex: 0 0 auto;
+    width: var(--tqt-mobile-mark);
+    height: var(--tqt-mobile-mark);
+    min-width: 0;
+    min-height: 0;
+    padding: 0;
+    margin-inline: calc((var(--tn-mobile-inline-indicator-size, 20px) - var(--tqt-mobile-mark)) / 2);
+}
+
+/* Invisible box that keeps the whole 20px slot tappable. */
+body.is-mobile .tasknotes-plugin .task-card--layout-inline .task-card__main-row .task-card__status-dot::after,
+body.is-mobile .tasknotes-plugin .task-card--layout-inline .task-card__main-row .task-card__priority-dot::after {
+    content: "";
+    position: absolute;
+    inset: calc(-1 * (var(--tn-mobile-inline-indicator-size, 20px) - var(--tqt-mobile-mark)) / 2);
+}
+
+/* A 2px stroke reads far heavier on a 12px ring than on a 20px one. */
+body.is-mobile .tasknotes-plugin .task-card--layout-inline .task-card__main-row .task-card__status-dot {
+    border-width: 1.5px;
+}
+
+/* Icon variants have to follow the mark instead of the slot. */
+body.is-mobile .tasknotes-plugin .task-card--layout-inline .task-card__priority-dot--icon svg {
+    width: var(--tqt-mobile-mark);
+    height: var(--tqt-mobile-mark);
+}
+
+/* Icon-mode status dots paint 0.75 of their box, so give them a 16px box to
+   land on the same 12px ink as the ring and the priority dot. */
+body.is-mobile .tasknotes-plugin .task-card--layout-inline .task-card__main-row .task-card__status-dot--icon {
+    --tqt-mobile-mark: 16px;
+}
+
+/* Pin the glyph in px on mobile, where the whole row is px-based
+   (`--tn-mobile-inline-indicator-size`): a 14.4px glyph draws the ring at
+   exactly 12px, the same ink as the two TaskNotes marks, and a 2.25 stroke
+   lands on 1.35px, the same weight as a Lucide icon stroke there. */
+body.is-mobile .tasknotes-plugin .task-card--layout-inline .tasknotes-quick-timer .tqt-glyph {
+    width: 14.4px;
+    height: 14.4px;
+}
+
+/* Soft halo: bloom on hover, slow breath while the timer runs. */
+.tasknotes-plugin .tasknotes-quick-timer::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--tqt-accent) var(--tqt-halo), transparent);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 240ms var(--tqt-ease);
+}
+
+/* Idle buttons stay quiet until the row is engaged. */
+:where(.task-card:hover) .tasknotes-plugin .tasknotes-quick-timer:not(.is-active) {
+    --tqt-ink: var(--text-muted);
+}
+
+.tasknotes-plugin .tasknotes-quick-timer:hover {
+    --tqt-ink: var(--tqt-accent);
+    --tqt-fill: color-mix(in srgb, var(--tqt-accent) var(--tqt-tint), transparent);
+}
+
+.tasknotes-plugin .tasknotes-quick-timer:hover::before {
+    opacity: var(--tqt-halo-hover);
+}
+
+.tasknotes-plugin .tasknotes-quick-timer:focus-visible {
+    outline: 2px solid var(--interactive-accent);
+    outline-offset: 2px;
+}
+
+.tasknotes-plugin .tasknotes-quick-timer:disabled {
+    opacity: 1;
+    cursor: progress;
+}
+
+.tasknotes-plugin .tasknotes-quick-timer.is-active {
+    --tqt-ink: var(--tqt-accent);
+    --tqt-fill: transparent;
+}
+
+.tasknotes-plugin .tasknotes-quick-timer.is-active::before {
+    opacity: var(--tqt-breathe-max);
+    animation: tasknotes-quick-timer-breathe 2.8s ease-in-out infinite;
+}
+
+.tasknotes-plugin .tasknotes-quick-timer.is-active:hover {
+    --tqt-fill: color-mix(in srgb, var(--tqt-accent) var(--tqt-tint-strong), transparent);
+}
+
+/* Readout: the column animates from 0fr to 1fr, so the pill grows to fit the
+   digits without a hard-coded width. */
+.tasknotes-plugin .tasknotes-quick-timer.has-time {
+    padding-inline: 0.28em;
+    margin-inline-end: 0.5em;
+    gap: 0.34em;
+}
+
+.tasknotes-plugin .tasknotes-quick-timer .tqt-time {
+    display: inline-grid;
+    grid-template-columns: 0fr;
+    min-width: 0;
+    transition: grid-template-columns 320ms var(--tqt-ease) 40ms;
+}
+
+.tasknotes-plugin .tasknotes-quick-timer.has-time .tqt-time {
+    grid-template-columns: 1fr;
+}
+
+.tasknotes-plugin .tasknotes-quick-timer .tqt-time__value {
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    font-size: 0.7em;
+    font-weight: 500;
+    line-height: 1;
+    letter-spacing: 0.01em;
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum" 1;
+    opacity: 0;
+    transform: translateX(-0.35em);
+    transition:
+        opacity 180ms var(--tqt-ease) 90ms,
+        transform 320ms var(--tqt-ease) 40ms;
+}
+
+.tasknotes-plugin .tasknotes-quick-timer.has-time .tqt-time__value {
+    opacity: 1;
+    transform: none;
+}
+
+/* Glyph. Four class names deep so it outranks TaskNotes' own inline `svg`
+   rule, which pins size and nudges every inline icon down a tenth of an em.
+   A Lucide icon paints ~0.75 of its box (ink is ~18 of 24 viewBox units), so
+   0.76em makes the ring's painted circle the same size as a status icon's ink
+   in the same row — both land on 10.8px at a 17px card font. */
+.tasknotes-plugin .task-card .tasknotes-quick-timer .tqt-glyph {
+    display: block;
+    width: 0.76em;
+    height: 0.76em;
+    overflow: visible;
+    transform: scale(1);
+    transition: transform 240ms var(--tqt-spring);
+}
+
+.tasknotes-plugin .tasknotes-quick-timer:hover .tqt-glyph {
+    transform: scale(1.07);
+}
+
+.tasknotes-plugin .tasknotes-quick-timer .tqt-ring {
+    fill: none;
+    stroke: currentColor;
+    /* 2.25 in viewBox units lands on ~1.2px at the glyph size above — the same
+       stroke weight as the Lucide icons it sits between. */
+    stroke-width: 2.25;
+    stroke-linecap: round;
+    opacity: 0.5;
+    transition: opacity 200ms var(--tqt-ease);
+}
+
+.tasknotes-plugin .tasknotes-quick-timer:hover .tqt-ring,
+.tasknotes-plugin .tasknotes-quick-timer.is-active .tqt-ring {
+    opacity: 0.62;
+}
+
+.tasknotes-plugin .tasknotes-quick-timer .tqt-play,
+.tasknotes-plugin .tasknotes-quick-timer .tqt-stop {
+    fill: currentColor;
+    stroke: currentColor;
+    stroke-linejoin: round;
+    transform-box: fill-box;
+    transform-origin: center;
+    transition:
+        opacity 180ms var(--tqt-ease),
+        transform 280ms var(--tqt-spring);
+}
+
+.tasknotes-plugin .tasknotes-quick-timer .tqt-play {
+    stroke-width: 1.6;
+}
+
+.tasknotes-plugin .tasknotes-quick-timer .tqt-stop {
+    stroke-width: 1.4;
+    opacity: 0;
+    transform: scale(0.4) rotate(-90deg);
+}
+
+.tasknotes-plugin .tasknotes-quick-timer.is-active .tqt-play {
+    opacity: 0;
+    transform: scale(0.4) rotate(90deg);
+}
+
+.tasknotes-plugin .tasknotes-quick-timer.is-active .tqt-stop {
+    opacity: 1;
+    transform: none;
+    transition-delay: 70ms;
+}
+
+/* Round-tripping to TaskNotes: swap the glyph for an indeterminate ring. */
+.tasknotes-plugin .tasknotes-quick-timer.is-busy .tqt-play,
+.tasknotes-plugin .tasknotes-quick-timer.is-busy .tqt-stop {
+    opacity: 0;
+    transition-duration: 120ms;
+}
+
+.tasknotes-plugin .tasknotes-quick-timer.is-busy .tqt-glyph {
+    transform: scale(1);
+}
+
+.tasknotes-plugin .tasknotes-quick-timer.is-busy .tqt-ring {
+    opacity: 1;
+    stroke-dasharray: 22 78;
+    transform-box: view-box;
+    transform-origin: 50% 50%;
+    animation: tasknotes-quick-timer-spin 900ms linear infinite;
+}
+
+.tasknotes-plugin .task-card--layout-inline .tasknotes-quick-timer {
+    /* Puts the ring's optical centre on the text's cap-height line. The value
+       is an em fraction of the card font, so it scales with it. */
+    transform: translateY(0.125em);
+}
+
+/* TaskNotes 5.1+ groups inline controls in an inline-flex span with its own
+   trailing margin; give the status icon and timer button a matching gap. */
+.tasknotes-plugin .task-card__inline-controls {
+    gap: 0.25em;
+}
+
+.tasknotes-plugin .task-card__inline-controls > .tasknotes-quick-timer:not(.has-time) {
+    margin-inline-end: 0;
+}
+
+/* TaskNotes nudges every inline icon down a tenth of an em; on this row that
+   leaves the status icon half a pixel below the timer ring, so trim it. */
+.tasknotes-plugin .task-card--layout-inline .task-card__status-dot svg {
+    transform: translateY(0.07em);
+}
+
+/* The button carries the tracked state itself. */
+.tasknotes-plugin .task-card--actively-tracked::before {
+    display: none;
+}
+
+@keyframes tasknotes-quick-timer-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+@keyframes tasknotes-quick-timer-breathe {
+    0%,
+    100% {
+        opacity: var(--tqt-breathe-min);
+        transform: scale(1);
+    }
+
+    50% {
+        opacity: var(--tqt-breathe-max);
+        transform: scale(1.03);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .tasknotes-plugin .tasknotes-quick-timer,
+    .tasknotes-plugin .tasknotes-quick-timer::before,
+    .tasknotes-plugin .tasknotes-quick-timer .tqt-glyph,
+    .tasknotes-plugin .tasknotes-quick-timer .tqt-ring,
+    .tasknotes-plugin .tasknotes-quick-timer .tqt-play,
+    .tasknotes-plugin .tasknotes-quick-timer .tqt-stop,
+    .tasknotes-plugin .tasknotes-quick-timer .tqt-time,
+    .tasknotes-plugin .tasknotes-quick-timer .tqt-time__value {
+        transition-duration: 1ms;
+        animation: none;
+    }
+}

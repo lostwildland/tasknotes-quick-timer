@@ -1,0 +1,9 @@
+{
+  "id": "tasknotes-quick-timer",
+  "name": "TaskNotes Quick Timer",
+  "version": "0.1.0",
+  "minAppVersion": "1.8.0",
+  "description": "Adds a one-click time tracking toggle to TaskNotes cards. Starting a timer sets the task status to doing; stopping leaves its status unchanged.",
+  "author": "extension",
+  "isDesktopOnly": false
+}
