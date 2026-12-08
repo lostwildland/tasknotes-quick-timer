@@ -1,8 +1,8 @@
 /* TaskNotes Quick Timer — one-click time tracking toggle on TaskNotes cards.
  *
  * States
- *   idle    faint ring + play glyph, subtle until the card is hovered
- *   hover   accent ink, tinted pill, glyph lifts slightly
+ *   idle    faint ring + play glyph matching TaskNotes' Lucide status icon weight
+ *   hover   accent ink, tinted pill, subtle glyph lift
  *   active  accent ink, compact stop glyph, live tabular elapsed readout, breathing halo
  *   busy    indeterminate spinning ring if a backend round-trip takes unusually long
  *
@@ -31,9 +31,9 @@
 	flex: 0 0 auto;
 	box-sizing: border-box;
 	font-size: inherit;
-	min-width: 1.12em;
-	height: 1.12em;
-	margin: 0 0.25em 0 0;
+	min-width: var(--tn-glyph, var(--icon-s, 16px));
+	height: max(var(--tn-glyph, var(--icon-s, 16px)), 1.3em);
+	margin: 0;
 	padding-block: 0;
 	padding-inline: 0;
 	gap: 0;
@@ -43,7 +43,7 @@
 	background-color: var(--tqt-fill);
 	box-shadow: none;
 	cursor: pointer;
-	vertical-align: baseline;
+	vertical-align: middle;
 	-webkit-tap-highlight-color: transparent;
 	transition:
 		color 160ms var(--tqt-ease),
@@ -143,9 +143,9 @@
 
 /* Live elapsed readout expands smoothly from 0fr to 1fr with zero fixed width. */
 .tasknotes-plugin .tasknotes-quick-timer.has-time {
-	padding-inline: 0.18em 0.28em;
-	margin-inline-end: 0.45em;
-	gap: 0.14em;
+	padding-inline: 0.24em 0.36em;
+	margin-inline-end: 0.25em;
+	gap: 0.2em;
 }
 
 .tasknotes-plugin .tasknotes-quick-timer .tqt-time {
@@ -163,7 +163,7 @@
 	min-width: 0;
 	overflow: hidden;
 	white-space: nowrap;
-	font-size: 0.7em;
+	font-size: 0.75em;
 	font-weight: 500;
 	line-height: 1;
 	letter-spacing: 0.01em;
@@ -181,11 +181,12 @@
 	transform: none;
 }
 
-/* SVG glyph: high enough specificity to outrank TaskNotes' inline svg sizing rule. */
+/* SVG glyph: match TaskNotes' Lucide status icon geometry (--tn-glyph on inline cards,
+ * --tn-status-glyph on note cards) and outrank TaskNotes' inline svg sizing rule. */
 .tasknotes-plugin .task-card .tasknotes-quick-timer .tqt-glyph {
 	display: block;
-	width: 0.78em;
-	height: 0.78em;
+	width: var(--tn-glyph, var(--icon-s, 16px));
+	height: var(--tn-glyph, var(--icon-s, 16px));
 	overflow: visible;
 	transform: scale(1);
 	transition:
@@ -194,9 +195,19 @@
 		height 220ms var(--tqt-ease);
 }
 
+.tasknotes-plugin .task-card-note-widget__card .tasknotes-quick-timer .tqt-glyph {
+	width: var(--tn-status-glyph, 18px);
+	height: var(--tn-status-glyph, 18px);
+}
+
 .tasknotes-plugin .task-card .tasknotes-quick-timer.is-active:not(.is-busy) .tqt-glyph {
-	width: 0.72em;
-	height: 0.72em;
+	width: 12px;
+	height: 12px;
+}
+
+.tasknotes-plugin .task-card-note-widget__card .tasknotes-quick-timer.is-active:not(.is-busy) .tqt-glyph {
+	width: 13px;
+	height: 13px;
 }
 
 .tasknotes-plugin .tasknotes-quick-timer:hover .tqt-glyph {
@@ -206,14 +217,14 @@
 .tasknotes-plugin .tasknotes-quick-timer .tqt-ring {
 	fill: none;
 	stroke: currentColor;
-	stroke-width: 2.1;
+	stroke-width: 2;
 	stroke-linecap: round;
-	opacity: 0.55;
+	opacity: 0.6;
 	transition: opacity 180ms var(--tqt-ease);
 }
 
 .tasknotes-plugin .tasknotes-quick-timer:hover .tqt-ring {
-	opacity: 0.75;
+	opacity: 0.85;
 }
 
 /* Active capsule outline replaces the idle ring cleanly. */
@@ -234,7 +245,7 @@
 }
 
 .tasknotes-plugin .tasknotes-quick-timer .tqt-play {
-	stroke-width: 1.6;
+	stroke-width: 1.5;
 }
 
 .tasknotes-plugin .tasknotes-quick-timer .tqt-stop {
@@ -250,7 +261,7 @@
 
 .tasknotes-plugin .tasknotes-quick-timer.is-active .tqt-stop {
 	opacity: 1;
-	transform: scale(1.25);
+	transform: scale(1.2);
 	transition-delay: 40ms;
 }
 
@@ -273,41 +284,131 @@
 	animation: tasknotes-quick-timer-spin 850ms linear infinite;
 }
 
-/* Optical alignment in inline cards. */
-.tasknotes-plugin .task-card--layout-inline .tasknotes-quick-timer {
-	transform: translateY(0.11em);
+/* Sentence-mode inline widgets use inline baseline flow rather than flex centering. */
+.tasknotes-plugin.tasknotes-inline-widget--sentence .task-card--layout-inline .tasknotes-quick-timer {
+	vertical-align: baseline;
+	margin-inline-end: 0.25em;
+	transform: translateY(0.1em);
 }
 
 .tasknotes-plugin .task-card__inline-controls:has(> .tasknotes-quick-timer) {
 	gap: 0.25em;
 }
 
-.tasknotes-plugin .task-card__inline-controls > .tasknotes-quick-timer:not(.has-time) {
-	margin-inline-end: 0;
-}
-
-/* Mobile ergonomics: counter Obsidian's large default mobile button padding
- * while preserving a generous invisible tap target via ::after. */
+/* Mobile ergonomics: counter Obsidian's default mobile button padding while
+ * preserving a generous invisible tap target via ::after. */
 body.is-mobile .tasknotes-plugin .tasknotes-quick-timer {
 	padding: 0;
-	min-width: 1.12em;
-	height: 1.12em;
-}
-
-body.is-mobile .tasknotes-plugin .task-card--layout-inline .tasknotes-quick-timer {
-	transform: none;
-	min-width: var(--tn-mobile-inline-indicator-size, 1.12em);
-	height: var(--tn-mobile-inline-indicator-size, 1.12em);
+	min-width: var(--tn-glyph, var(--icon-s, 16px));
+	height: max(var(--tn-glyph, var(--icon-s, 16px)), 1.35em);
 }
 
 body.is-mobile .tasknotes-plugin .tasknotes-quick-timer.has-time {
-	padding-inline: 0.2em 0.3em;
+	padding-inline: 0.28em 0.4em;
 }
 
 body.is-mobile .tasknotes-plugin .tasknotes-quick-timer::after {
 	content: "";
 	position: absolute;
 	inset: -6px;
+}
+
+/* TaskNotes 5.1+ Note Card 5-column CSS Grid + subgrid adaptation.
+ * Does not force display: grid so TaskNotes 5.0 flex layouts remain unaffected.
+ * Adds Col 2 (auto) right beside the status dot so the timer stays on Row 1 and
+ * Row 2 metadata starts at Col 2 without jumping when the timer capsule expands. */
+body .tasknotes-plugin .task-card.task-card-note-widget__card:has(> .task-card__main-row > .tasknotes-quick-timer) > .task-card__main-row {
+	grid-template-columns: var(--tn-task-control, 32px) auto minmax(0, 1fr) auto auto var(--tn-task-control, 32px);
+}
+
+body .tasknotes-plugin .task-card.task-card-note-widget__card:has(> .task-card__main-row > .tasknotes-quick-timer) > .task-card__main-row > .tasknotes-quick-timer {
+	grid-column: 2;
+	grid-row: 1;
+	align-self: start;
+	justify-self: start;
+	min-width: 24px;
+	height: 24px;
+	margin: calc((var(--tn-task-control, 32px) - 24px) / 2) 6px 0 0;
+}
+
+@media (hover: hover) and (pointer: fine) {
+	body:not(.is-mobile) .tasknotes-plugin .task-card.task-card-note-widget__card:has(> .task-card__main-row > .tasknotes-quick-timer) > .task-card__main-row > .tasknotes-quick-timer {
+		min-width: 22px;
+		height: 22px;
+		margin-top: calc((var(--tn-control-sm, 24px) - 22px) / 2);
+	}
+}
+
+body .tasknotes-plugin .task-card.task-card-note-widget__card:has(> .task-card__main-row > .tasknotes-quick-timer) .task-card__title-text {
+	grid-column: 3 / 5;
+}
+
+body .tasknotes-plugin .task-card.task-card-note-widget__card:has(> .task-card__main-row > .tasknotes-quick-timer) .task-card__metadata {
+	grid-column: 2 / 4;
+}
+
+body .tasknotes-plugin .task-card.task-card-note-widget__card:not(.task-card--has-interactive-badges, .task-card--has-decorative-badges):has(> .task-card__main-row > .tasknotes-quick-timer) > :where(.task-card__main-row) .task-card__metadata {
+	grid-column: 2 / -1;
+}
+
+body .tasknotes-plugin .task-card.task-card-note-widget__card:has(> .task-card__main-row > .tasknotes-quick-timer) .task-card__badges {
+	grid-column: 4 / -1;
+}
+
+body .tasknotes-plugin .task-card.task-card-note-widget__card:has(> .task-card__main-row > .tasknotes-quick-timer) .task-card__priority-dot {
+	grid-column: 5;
+}
+
+body .tasknotes-plugin .task-card.task-card-note-widget__card:has(> .task-card__main-row > .tasknotes-quick-timer) .task-card__context-menu {
+	grid-column: 6;
+}
+
+body .tasknotes-plugin .task-card.task-card-note-widget__card.task-card--metadata-empty:has(> .task-card__main-row > .tasknotes-quick-timer) > :where(.task-card__main-row) .task-card__title-text {
+	grid-column: 3;
+}
+
+body .tasknotes-plugin .task-card.task-card-note-widget__card.task-card--metadata-empty:has(> .task-card__main-row > .tasknotes-quick-timer) > :where(.task-card__main-row) .task-card__badges {
+	grid-column: 4;
+}
+
+/* TaskNotes 5.1+ Mobile Inline Card 3-column CSS Grid adaptation.
+ * Adds Col 2 (auto) beside the status dot without forcing display: grid. */
+body.is-mobile .tasknotes-plugin .task-card--layout-inline:has(> .task-card__main-row > .tasknotes-quick-timer) > .task-card__main-row {
+	grid-template-columns: var(--tn-touch-target, 40px) auto minmax(0, 1fr) var(--tn-touch-target, 40px);
+}
+
+body.is-mobile .tasknotes-plugin .task-card--layout-inline.task-card--no-lead:has(> .task-card__main-row > .tasknotes-quick-timer) > .task-card__main-row {
+	grid-template-columns: 0 auto minmax(0, 1fr) var(--tn-touch-target, 40px);
+}
+
+body.is-mobile .tasknotes-plugin .task-card--layout-inline:has(> .task-card__main-row > .tasknotes-quick-timer) > .task-card__main-row > .tasknotes-quick-timer {
+	grid-column: 2;
+	grid-row: 1;
+	align-self: center;
+	justify-self: start;
+	min-width: 24px;
+	height: 24px;
+	margin: 0 6px 0 0;
+}
+
+body.is-mobile .tasknotes-plugin .task-card--layout-inline:has(> .task-card__main-row > .tasknotes-quick-timer) .task-card__content {
+	grid-column: 3;
+	grid-row: 1;
+}
+
+body.is-mobile .tasknotes-plugin .task-card--layout-inline:has(> .task-card__main-row > .tasknotes-quick-timer) .task-card__priority-dot {
+	grid-column: 4;
+	grid-row: 1;
+}
+
+body.is-mobile .tasknotes-plugin .task-card--layout-inline:has(> .task-card__main-row > .tasknotes-quick-timer) .task-card__metadata {
+	grid-column: 1 / 4;
+	grid-row: 2;
+}
+
+body.is-mobile .tasknotes-plugin .task-card--layout-inline:has(> .task-card__main-row > .tasknotes-quick-timer) .task-card__context-menu {
+	grid-column: 4;
+	grid-row: 2;
 }
 
 /* Prevent touch devices from sticking in :hover after tapping the timer. */
@@ -329,7 +430,7 @@ body.is-mobile .tasknotes-plugin .tasknotes-quick-timer::after {
 	}
 
 	body.is-mobile .tasknotes-plugin .tasknotes-quick-timer:not(.is-active):hover .tqt-ring {
-		opacity: 0.55;
+		opacity: 0.6;
 	}
 }
 
@@ -354,7 +455,7 @@ body.tqt-replace-priority-dot
 	.task-card
 	.tasknotes-quick-timer:not(.is-active)
 	.tqt-ring {
-	opacity: 0.65;
+	opacity: 0.68;
 }
 
 body.tqt-replace-priority-dot

@@ -85,13 +85,13 @@ function createButtonTemplate(doc: Document): HTMLButtonElement {
 	ring.setAttribute("class", "tqt-ring");
 	ring.setAttribute("cx", "12");
 	ring.setAttribute("cy", "12");
-	ring.setAttribute("r", "9");
+	ring.setAttribute("r", "9.75");
 	ring.setAttribute("pathLength", "100");
 	svg.appendChild(ring);
 
 	const play = doc.createElementNS(SVG_NS, "path");
 	play.setAttribute("class", "tqt-play");
-	play.setAttribute("d", "M9.9 8.4 16.1 12 9.9 15.6Z");
+	play.setAttribute("d", "M9.7 8.1 16.4 12 9.7 15.9Z");
 	svg.appendChild(play);
 
 	const stop = doc.createElementNS(SVG_NS, "rect");
@@ -505,9 +505,12 @@ export class DomDecorator {
 		}
 
 		if (!binding) {
-			const anchor =
-				card.querySelector(".task-card__priority-dot") ??
-				card.querySelector(".task-card__status-dot");
+			const isNoteCard = card.classList.contains("task-card-note-widget__card");
+			const anchor = isNoteCard
+				? card.querySelector(".task-card__status-dot") ??
+					card.querySelector(".task-card__priority-dot")
+				: card.querySelector(".task-card__priority-dot") ??
+					card.querySelector(".task-card__status-dot");
 			const content = card.querySelector(".task-card__content");
 			if (!anchor && !content) {
 				return { drifted: false, visibilityChanged: false };

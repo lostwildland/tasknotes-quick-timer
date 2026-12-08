@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## 0.2.1
+
+- Fixed timer button dropping to a third row below metadata on TaskNotes 5.1+ note task cards (5-column CSS Grid + `subgrid`) and mobile inline cards (3-column CSS Grid), while keeping backwards compatibility with TaskNotes 5.0 flex layouts (#1).
+- Anchored the quick timer button right beside the status icon on note cards so DOM order and visual placement match inline cards (#1).
+- Matched idle timer ring geometry (`r=9.75`, `stroke-width=2`) and glyph sizing (`--tn-glyph` on inline cards, `--tn-status-glyph` on note cards) to TaskNotes' native Lucide status icons with zero custom CSS required (#2).
+
 ## 0.2.0
 
 - Migrated to TypeScript, `esbuild`, Vitest, and official `eslint-plugin-obsidianmd` checks.
