@@ -324,6 +324,48 @@ body.is-mobile .tasknotes-plugin .tasknotes-quick-timer::after {
 	inset: -10px;
 }
 
+/* Mobile sentence-mode inline cards:
+ * TaskNotes 5.1.x gives .task-card__status-dot a 40px physical box on mobile, which creates
+ * ~16px visual gaps on both sides of the 16px status icon. Tighten the visual box to match
+ * the timer button (7px-7px-7px rhythm across time -> status -> timer -> title) and use
+ * non-overlapping asymmetric ::after hitboxes so neither icon steals taps from the other. */
+body.is-mobile .tasknotes-plugin.tasknotes-inline-widget--sentence .task-card--layout-inline.tqt-has-timer .task-card__inline-controls.tqt-has-timer {
+	gap: 5px;
+	min-height: 0;
+	margin-inline: 2px 6px;
+}
+
+body.is-mobile .tasknotes-plugin.tasknotes-inline-widget--sentence .task-card--layout-inline.tqt-has-timer .task-card__inline-controls.tqt-has-timer > .task-card__status-dot {
+	width: 18px;
+	min-width: 18px;
+	height: 18px;
+	min-height: 18px;
+}
+
+body.is-mobile .tasknotes-plugin.tasknotes-inline-widget--sentence .task-card--layout-inline.tqt-has-timer .task-card__inline-controls.tqt-has-timer > .task-card__status-dot::after {
+	content: "";
+	position: absolute;
+	inset-block: -12px;
+	inset-inline: -10px -2px;
+}
+
+body.is-mobile .tasknotes-plugin.tasknotes-inline-widget--sentence .task-card--layout-inline.tqt-has-timer .task-card__inline-controls.tqt-has-timer > .tasknotes-quick-timer {
+	min-width: 18px;
+	height: 20px;
+}
+
+body.is-mobile .tasknotes-plugin.tasknotes-inline-widget--sentence .task-card--layout-inline.tqt-has-timer .task-card__inline-controls.tqt-has-timer > .tasknotes-quick-timer::after {
+	inset-block: -11px;
+	inset-inline: -2px -8px;
+}
+
+/* Prevent the mobile timer hitbox from overlapping the adjacent Col 1 status dot in Grid cards. */
+body.is-mobile .tasknotes-plugin .task-card.task-card-note-widget__card.tqt-has-direct-timer > .task-card__main-row > .tasknotes-quick-timer::after,
+body.is-mobile .tasknotes-plugin .task-card--layout-inline.tqt-has-direct-timer > .task-card__main-row > .tasknotes-quick-timer::after {
+	inset-block: -10px;
+	inset-inline: -3px -8px;
+}
+
 /* TaskNotes 5.1+ Note Card 5-column CSS Grid + subgrid adaptation.
  * Does not force display: grid so TaskNotes 5.0 flex layouts remain unaffected.
  * Adds Col 2 (auto) right beside the status dot so the timer stays on Row 1 and

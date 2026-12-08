@@ -40,6 +40,8 @@ interface WindowContext {
 	doc: Document;
 	observer: MutationObserver;
 	clickListener: (event: MouseEvent) => void;
+	pressGuardListener: (event: Event) => void;
+	touchStartListener: (event: TouchEvent) => void;
 	focusListener: () => void;
 	visibilityListener: () => void;
 	template: HTMLButtonElement;
@@ -139,13 +141,17 @@ export class DomDecorator {
 		const doc = win.document;
 		const template = createButtonTemplate(doc);
 
-		const clickListener = (event: MouseEvent): void => {
-			const target = event.target;
+		const findTimerButton = (target: EventTarget | null): HTMLButtonElement | null => {
 			if (!isElementNode(target)) {
-				return;
+				return null;
 			}
 			const button = target.closest(`.${BUTTON_CLASS}`);
-			if (!isButtonElementNode(button)) {
+			return isButtonElementNode(button) ? button : null;
+		};
+
+		const clickListener = (event: MouseEvent): void => {
+			const button = findTimerButton(event.target);
+			if (!button) {
 				return;
 			}
 			event.preventDefault();
@@ -154,6 +160,26 @@ export class DomDecorator {
 			if (taskPath) {
 				this.callbacks.onToggle(taskPath);
 			}
+		};
+
+		// Capture-phase guard prevents CodeMirror inside Live Preview from receiving
+		// pointerdown/mousedown and focusing the editor (which pops up the iOS keyboard),
+		// while preserving normal single-tap click activation and keyboard Tab/Enter/Space.
+		const pressGuardListener = (event: Event): void => {
+			if (!findTimerButton(event.target)) {
+				return;
+			}
+			event.preventDefault();
+			event.stopPropagation();
+		};
+
+		// Stop touchstart propagation without preventDefault so vertical scroll and
+		// synthetic click remain intact on iOS WebKit while shielding CodeMirror.
+		const touchStartListener = (event: TouchEvent): void => {
+			if (!findTimerButton(event.target)) {
+				return;
+			}
+			event.stopPropagation();
 		};
 
 		const focusListener = (): void => {
@@ -166,6 +192,9 @@ export class DomDecorator {
 			}
 		};
 
+		doc.addEventListener("pointerdown", pressGuardListener, true);
+		doc.addEventListener("mousedown", pressGuardListener, true);
+		doc.addEventListener("touchstart", touchStartListener, { capture: true, passive: true });
 		doc.addEventListener("click", clickListener);
 		win.addEventListener("focus", focusListener);
 		doc.addEventListener("visibilitychange", visibilityListener);
@@ -180,6 +209,8 @@ export class DomDecorator {
 				this.handleMutations(context, mutations);
 			}),
 			clickListener,
+			pressGuardListener,
+			touchStartListener,
 			focusListener,
 			visibilityListener,
 			template,
@@ -209,6 +240,9 @@ export class DomDecorator {
 			context.frameId = null;
 		}
 		context.observer.disconnect();
+		context.doc.removeEventListener("pointerdown", context.pressGuardListener, true);
+		context.doc.removeEventListener("mousedown", context.pressGuardListener, true);
+		context.doc.removeEventListener("touchstart", context.touchStartListener, true);
 		context.doc.removeEventListener("click", context.clickListener);
 		context.win.removeEventListener("focus", context.focusListener);
 		context.doc.removeEventListener("visibilitychange", context.visibilityListener);

@@ -1,7 +1,7 @@
 {
   "id": "tasknotes-quick-timer",
   "name": "TaskNotes Quick Timer",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "minAppVersion": "1.8.0",
   "description": "Toggle TaskNotes time tracking and view live elapsed time directly on inline and note task cards.",
   "author": "lostwildland",

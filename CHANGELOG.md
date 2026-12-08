@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## 0.2.3
+
+- Prevented iOS software keyboard from popping up when tapping the inline quick timer button in Live Preview by intercepting `pointerdown`, `mousedown`, and `touchstart` in capture phase before CodeMirror receives focus, while preserving single-tap `click`, touch scroll, and keyboard accessibility (#6).
+- Balanced horizontal icon spacing on mobile sentence-mode inline task cards (`time → status → timer → title`) and shaped non-overlapping asymmetric `::after` touch hitboxes across mobile inline and note task cards so adjacent status and timer controls stay easy to tap without stealing hits from each other (#7).
+
 ## 0.2.2
 
 - Fixed vertical alignment of status and quick timer icons inside sentence-mode inline task cards by removing the `+0.1em` downward offset, defensively resetting TaskNotes' legacy inline SVG offset, and optically centering `.task-card__inline-controls` against adjacent text (#5).

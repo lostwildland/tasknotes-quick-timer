@@ -1,6 +1,6 @@
 {
   "name": "tasknotes-quick-timer",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "description": "Toggle TaskNotes time tracking and view live elapsed time directly on inline and note task cards.",
   "main": "main.js",
   "scripts": {
