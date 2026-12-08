@@ -1,9 +1,10 @@
 {
   "id": "tasknotes-quick-timer",
   "name": "TaskNotes Quick Timer",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "minAppVersion": "1.8.0",
-  "description": "Adds a one-click time tracking toggle to TaskNotes cards. Starting a timer sets the task status to doing; stopping leaves its status unchanged.",
-  "author": "extension",
+  "description": "Toggle TaskNotes time tracking and view live elapsed time directly on inline and note task cards.",
+  "author": "lostwildland",
+  "authorUrl": "https://github.com/lostwildland",
   "isDesktopOnly": false
 }
